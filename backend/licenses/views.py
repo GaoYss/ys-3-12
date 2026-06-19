@@ -5,7 +5,7 @@ from rest_framework.response import Response
 
 from .models import BorrowRecord, License
 from .serializers import BorrowRecordSerializer, LicenseSerializer
-from .services import dashboard_stats, refresh_borrow_status, refresh_license_status
+from .services import dashboard_stats, keeper_todos, refresh_borrow_status, refresh_license_status
 
 
 class LicenseViewSet(viewsets.ModelViewSet):
@@ -71,3 +71,29 @@ def stats_view(_request):
             "expired": LicenseSerializer(stats["expired"], many=True).data,
         }
     )
+
+
+@api_view(["GET"])
+def keeper_todos_view(request):
+    keeper = request.query_params.get("keeper", "")
+    if not keeper:
+        return Response({"expiring": [], "pending_return": [], "overdue_borrowed": []})
+    todos = keeper_todos(keeper)
+    return Response(
+        {
+            "expiring": LicenseSerializer(todos["expiring"], many=True).data,
+            "pending_return": BorrowRecordSerializer(todos["pending_return"], many=True).data,
+            "overdue_borrowed": BorrowRecordSerializer(todos["overdue_borrowed"], many=True).data,
+        }
+    )
+
+
+@api_view(["GET"])
+def keepers_view(_request):
+    keepers = list(
+        License.objects.filter(keeper__gt="")
+        .values_list("keeper", flat=True)
+        .distinct()
+        .order_by("keeper")
+    )
+    return Response(keepers)

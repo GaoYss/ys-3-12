@@ -44,3 +44,24 @@ def dashboard_stats():
         "upcoming_expiries": License.objects.filter(expiry_date__gte=today).order_by("expiry_date")[:8],
         "expired": License.objects.filter(expiry_date__lt=today).order_by("expiry_date")[:8],
     }
+
+
+def keeper_todos(keeper):
+    expiring = list(
+        License.objects.filter(keeper=keeper, status=License.Status.EXPIRING).order_by("expiry_date")
+    )
+    pending_return = list(
+        BorrowRecord.objects.select_related("license")
+        .filter(license__keeper=keeper, status=BorrowRecord.Status.BORROWED)
+        .order_by("expected_return_date")
+    )
+    overdue_borrowed = list(
+        BorrowRecord.objects.select_related("license")
+        .filter(license__keeper=keeper, status=BorrowRecord.Status.OVERDUE)
+        .order_by("expected_return_date")
+    )
+    return {
+        "expiring": expiring,
+        "pending_return": pending_return,
+        "overdue_borrowed": overdue_borrowed,
+    }

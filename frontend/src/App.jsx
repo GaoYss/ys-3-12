@@ -57,7 +57,7 @@ export default function App() {
   )
 
   const page = {
-    dashboard: <DashboardPage {...context} />,
+    dashboard: <DashboardPage {...context} onNavigate={setActivePage} />,
     licenses: <LicensePage {...context} />,
     borrows: <BorrowPage {...context} />,
     stats: <StatsPage {...context} />,
